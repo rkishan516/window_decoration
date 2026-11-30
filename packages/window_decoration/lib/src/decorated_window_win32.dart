@@ -616,7 +616,9 @@ class DecoratedWindowWin32 extends DecoratedWindow {
     try {
       BringWindowToTop(_hwnd);
       SetForegroundWindow(_hwnd);
-      SetFocus(_hwnd);
+      // Focus the view, not the frame: the frame does not pass focus on, so
+      // Flutter would see no focused view and report the app as inactive.
+      SetFocus(_flutterView);
     } finally {
       if (attach) {
         AttachThreadInput(currentThread, foreThread, false);
