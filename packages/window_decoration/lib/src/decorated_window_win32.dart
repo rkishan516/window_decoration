@@ -115,10 +115,13 @@ int _subclassProc(
 }
 
 class DecoratedWindowWin32 extends DecoratedWindow {
-  DecoratedWindowWin32(this.controller, {required this.onClose}) {
+  DecoratedWindowWin32._(
+    this.controller,
+    this._flutterView, {
+    required this.onClose,
+  }) {
     controller.addWindowsMessageHandler(handleWindowsMessage);
     _makeWindowUndecorated(_hwnd);
-    _flutterView = _findFlutterView();
     SetWindowSubclass(
       _flutterView,
       Pointer.fromFunction<SUBCLASSPROC>(_subclassProc, 0),
@@ -127,18 +130,28 @@ class DecoratedWindowWin32 extends DecoratedWindow {
     );
   }
 
+  /// Returns null once the window no longer hosts its Flutter view, which
+  /// happens while it is being destroyed.
+  static DecoratedWindowWin32? tryCreate(
+    WindowControllerWin32 controller, {
+    required VoidCallback onClose,
+  }) {
+    final flutterView = _findFlutterView(HWND(controller.windowHandle));
+    if (flutterView == null) {
+      return null;
+    }
+    return DecoratedWindowWin32._(controller, flutterView, onClose: onClose);
+  }
+
   final VoidCallback onClose;
 
-  late final HWND _flutterView;
+  final HWND _flutterView;
 
-  HWND _findFlutterView() {
+  static HWND? _findFlutterView(HWND window) {
     final className = 'FlutterView'.toNativeUtf16();
-    final child = FindWindowEx(_hwnd, null, PCWSTR(className), null);
+    final child = FindWindowEx(window, null, PCWSTR(className), null);
     free(className);
-    if (child.value.isNull) {
-      throw Exception('Could not find FlutterView child window');
-    }
-    return child.value;
+    return child.value.isNull ? null : child.value;
   }
 
   final WindowControllerWin32 controller;
