@@ -39,7 +39,7 @@ abstract class DecoratedWindow {
         onClose: onClose,
       );
     } else if (controller is WindowControllerWin32) {
-      return DecoratedWindowWin32(
+      return DecoratedWindowWin32.tryCreate(
         controller,
         onClose: onClose,
       );
